@@ -5,6 +5,11 @@ from backend.infrastructure.persistence.models.schemas.vehicle_schedule import V
 
 
 class VehicleScheduleModel:
+    async def get_by_id(self, vehicle_schedule_id: int) -> VehicleSchedule | None:
+        return await VehicleSchedule.objects().where(
+            VehicleSchedule.id == vehicle_schedule_id
+        ).first()
+
     @staticmethod
     def _apply_conditions(
         query, is_active: bool | None, now: datetime

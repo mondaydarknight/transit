@@ -27,6 +27,12 @@ class PiccoloVehicleScheduleRepository(VehicleScheduleRepository):
         self.vehicle_schedule_dao = vehicle_schedule_dao or VehicleScheduleModel()
         self.leg_dao = leg_dao or VehicleScheduleLegModel()
 
+    async def get_by_id(self, vehicle_schedule_id: int) -> VehicleSchedule | None:
+        piccolo_schedule = await self.dao.get_by_id(vehicle_schedule_id)
+        if piccolo_schedule is None:
+            return None
+        return to_vehicle_schedule(piccolo_schedule)
+
     async def list_with_pagination(
         self, is_active: bool | None, limit: int, page: int, sort: Sort
     ) -> tuple[list[VehicleSchedule], int]:
