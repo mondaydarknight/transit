@@ -6,15 +6,33 @@ from backend.api.deps import get_vehicle_schedule_service
 from backend.api.routers.mappers import (
     to_list_vehicle_schedules_query,
     to_list_vehicle_schedules_response,
+    to_vehicle_schedule,
 )
 from backend.api.routers.schemas import (
     ErrorResponse,
     ListVehicleSchedulesRequest,
     ListVehicleSchedulesResponse as ListVehicleSchedulesResponseSchema,
+    VehicleSchedule as VehicleScheduleSchema,
 )
 from backend.application.service import Service
 
 router = APIRouter()
+
+
+@router.get(
+    "/admin/vehicle-schedules/{vehicle_schedule_id}",
+    response_model=VehicleScheduleSchema,
+    responses={
+        404: {"model": ErrorResponse, "description": "Vehicle schedule not found"},
+        500: {"model": ErrorResponse, "description": "Internal server error"},
+    },
+)
+async def get_vehicle_schedule(
+    vehicle_schedule_id: int,
+    service: Annotated[Service, Depends(get_vehicle_schedule_service)],
+) -> VehicleScheduleSchema:
+    schedule = await service.get(vehicle_schedule_id)
+    return to_vehicle_schedule(schedule)
 
 
 @router.get(
