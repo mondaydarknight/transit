@@ -1,0 +1,4 @@
+fastapi>=0.115
+uvicorn[standard]>=0.27
+piccolo[postgres]>=1.0
+pydantic-settings>=2.0
