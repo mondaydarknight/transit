@@ -1,0 +1,76 @@
+from datetime import datetime, timedelta, timezone
+from fastapi.exceptions import RequestValidationError
+
+from backend.application.dtos import (
+    ListVehicleSchedulesQuery,
+    Paging as ApplicationPaging,
+    VehicleSchedule as ApplicationVehicleSchedule,
+    CreateVehicleScheduleCommand,
+    LegCommand,
+)
+from backend.api.routers.schemas import (
+    CreateVehicleScheduleRequest as CreateVehicleScheduleRequestSchema,
+    LegInput as LegInputSchema,
+    Leg as LegSchema,
+    ListVehicleSchedulesRequest as ListVehicleSchedulesRequestSchema,
+    ListVehicleSchedulesResponse as ListVehicleSchedulesResponseSchema,
+    Paging as PagingSchema,
+    VehicleSchedule as VehicleScheduleSchema,
+)
+
+
+def to_list_vehicle_schedules_query(
+    request: ListVehicleSchedulesRequestSchema,
+) -> ListVehicleSchedulesQuery:
+    return ListVehicleSchedulesQuery(
+        is_active=request.is_active,
+        limit=request.limit,
+        page=request.page,
+        sort=request.parsed_sort,
+    )
+
+
+def unix_seconds(value: datetime) -> int:
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    return int(value.timestamp())
+
+
+def to_vehicle_schedule(dto: ApplicationVehicleSchedule) -> VehicleScheduleSchema:
+    return VehicleScheduleSchema(
+        id=dto.id,
+        vehicle_id=dto.vehicle_id,
+        init_departed_at=unix_seconds(dto.init_departed_at),
+        final_arrived_at=unix_seconds(dto.final_arrived_at),
+        legs=[
+            LegSchema(
+                block_id=leg.block_id,
+                block_edge_id=leg.block_edge_id,
+                arrived_at=unix_seconds(leg.arrived_at),
+                departed_at=unix_seconds(leg.departed_at),
+                exit_dwell_time=int(leg.exit_dwell_time.total_seconds()),
+            )
+            for leg in dto.legs
+        ],
+    )
+
+
+def to_vehicle_schedules(
+    dtos: list[ApplicationVehicleSchedule],
+) -> list[VehicleScheduleSchema]:
+    return [to_vehicle_schedule(dto) for dto in dtos]
+
+
+def to_list_vehicle_schedules_response(
+    result: tuple[list[ApplicationVehicleSchedule], ApplicationPaging],
+) -> ListVehicleSchedulesResponseSchema:
+    vehicle_schedules, paging = result
+    return ListVehicleSchedulesResponseSchema(
+        vehicle_schedules=to_vehicle_schedules(vehicle_schedules),
+        paging=PagingSchema(
+            current_page=paging.current_page,
+            page_size=paging.page_size,
+            total_count=paging.total_count,
+            total_pages=paging.total_pages,
+        ),
+    )

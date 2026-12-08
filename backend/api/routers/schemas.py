@@ -1,0 +1,62 @@
+from pydantic import BaseModel, Field, PrivateAttr, model_validator
+
+from backend.application.dtos import Sort, SortOrder
+
+
+class ErrorResponse(BaseModel):
+    code: str
+    message: str
+
+
+class ListVehicleSchedulesRequest(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    _sort: Sort = PrivateAttr()
+
+    is_active: bool | None = None
+    limit: int = Field(default=20, ge=1, le=100)
+    page: int = Field(default=1, ge=1)
+    sort: str = Field(
+        default="id:asc",
+        pattern=r"^(id|vehicle_id|created_at):(asc|desc)$",
+    )
+
+    @model_validator(mode="after")
+    def parse_sort(self):
+        field, order = self.sort.split(":", maxsplit=1)
+        self._sort = Sort(field=field, order=SortOrder(order))
+        return self
+
+    @property
+    def parsed_sort(self) -> Sort:
+        return self._sort
+
+
+class Leg(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    block_edge_id: int
+    exit_dwell_time: int
+    block_id: int | None = None
+    arrived_at: int | None = None
+    departed_at: int | None = None
+
+
+class VehicleSchedule(BaseModel):
+    id: int
+    vehicle_id: int
+    init_departed_at: int
+    final_arrived_at: int
+    legs: list[Leg]
+
+
+class Paging(BaseModel):
+    current_page: int
+    page_size: int
+    total_count: int
+    total_pages: int
+
+
+class ListVehicleSchedulesResponse(BaseModel):
+    vehicle_schedules: list[VehicleSchedule]
+    paging: Paging

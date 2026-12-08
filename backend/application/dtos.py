@@ -1,0 +1,50 @@
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from enum import Enum
+
+
+@dataclass(frozen=True)
+class Leg:
+    block_id: int
+    block_edge_id: int
+    arrived_at: datetime
+    departed_at: datetime
+    exit_dwell_time: timedelta
+
+
+@dataclass(frozen=True)
+class VehicleSchedule:
+    id: int
+    vehicle_id: int
+    init_departed_at: datetime
+    final_arrived_at: datetime
+    legs: list[Leg] = field(default_factory=list)
+
+
+class SortOrder(str, Enum):
+    ASC = "asc"
+    DESC = "desc"
+
+
+@dataclass(frozen=True)
+class Sort:
+    field: str
+    order: SortOrder
+
+
+@dataclass(frozen=True)
+class ListVehicleSchedulesQuery:
+    is_active: bool | None
+    limit: int
+    page: int
+    sort: Sort
+
+
+@dataclass(frozen=True)
+class Paging:
+    current_page: int
+    page_size: int
+    total_count: int
+    total_pages: int
+
+
