@@ -1,6 +1,7 @@
 from backend.domain.entity.ids import (
     BlockEdgeId,
     BlockId,
+    InterlockingGroupId,
     LocationId,
     ScheduleId,
     VehicleId,
@@ -10,6 +11,9 @@ from backend.domain.entity.vehicle_schedule import (
     Leg,
 )
 from backend.domain.entity.topology import (
+    Block,
+    BlockEdge,
+    InterlockingGroup,
     Location,
     LocationType,
 )
@@ -26,6 +30,31 @@ def to_location(row: PiccoloLocation) -> Location:
         id=LocationId(row.id),
         code=row.code,
         type=LocationType(row.type),
+    )
+
+
+def to_block_edge(row: PiccoloBlockEdge) -> BlockEdge:
+    return BlockEdge(
+        id=BlockEdgeId(row.id),
+        origin_location_id=LocationId(row.origin_location_id),
+        destination_location_id=LocationId(row.destination_location_id),
+    )
+
+
+def to_block(row: PiccoloBlock, edge_rows: list[PiccoloBlockEdge]) -> Block:
+    return Block(
+        id=BlockId(row.id),
+        traversal_time=row.traversal_time,
+        edges=[to_block_edge(edge) for edge in edge_rows],
+    )
+
+
+def to_interlocking_group(
+    row: PiccoloInterlockingGroup, block_ids: set[int]
+) -> InterlockingGroup:
+    return InterlockingGroup(
+        id=InterlockingGroupId(row.id),
+        block_ids=frozenset(BlockId(block_id) for block_id in block_ids),
     )
 
 
@@ -57,3 +86,26 @@ def to_schedule(row: PiccoloSchedule) -> VehicleSchedule:
 def to_schedules(rows: list[PiccoloSchedule]) -> list[VehicleSchedule]:
     return [to_schedule(row) for row in rows]
 
+
+def to_vehicle_schedule_row(schedule: VehicleSchedule) -> PiccoloSchedule:
+    return PiccoloSchedule(
+        vehicle_id=int(schedule.vehicle_id),
+        init_departed_at=schedule.init_departed_at,
+        final_arrived_at=schedule.final_arrived_at,
+    )
+
+
+def to_vehicle_schedule_leg_rows(
+    schedule: VehicleSchedule, vehicle_schedule_id: int
+) -> list[VehicleScheduleLeg]:
+    return [
+        VehicleScheduleLeg(
+            vehicle_schedule_id=vehicle_schedule_id,
+            block_id=int(leg.block_id),
+            block_edge_id=int(leg.block_edge_id),
+            arrived_at=leg.arrived_at,
+            departed_at=leg.departed_at,
+            exit_dwell_time=leg.exit_dwell_time,
+        )
+        for leg in schedule.legs
+    ]

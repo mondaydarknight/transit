@@ -10,6 +10,46 @@ class VehicleScheduleModel:
             VehicleSchedule.id == vehicle_schedule_id
         ).first()
 
+    async def insert(self, schedule: VehicleSchedule) -> None:
+        inserted = await VehicleSchedule.insert(schedule).returning(
+            VehicleSchedule.id,
+            VehicleSchedule.created_at,
+            VehicleSchedule.updated_at,
+        )
+        schedule.id = inserted[0]["id"]
+        schedule.created_at = inserted[0]["created_at"]
+        schedule.updated_at = inserted[0]["updated_at"]
+
+    async def exists_by_overlapping_schedule(
+        self,
+        vehicle_id: int,
+        init_departed_at: datetime,
+        final_arrived_at: datetime,
+    ) -> bool:
+        overlapping_interval = (
+            (VehicleSchedule.init_departed_at < final_arrived_at)
+            & (VehicleSchedule.final_arrived_at > init_departed_at)
+        )
+        return await VehicleSchedule.exists().where(
+            VehicleSchedule.vehicle_id == vehicle_id
+        ).where(overlapping_interval)
+
+    async def list_by_ids(
+        self,
+        vehicle_schedule_ids: list[int],
+        init_departed_at: datetime,
+        final_arrived_at: datetime,
+    ) -> list[VehicleSchedule]:
+        if not vehicle_schedule_ids:
+            return []
+        return await VehicleSchedule.objects().where(
+            VehicleSchedule.id.is_in(vehicle_schedule_ids)
+        ).where(
+            VehicleSchedule.init_departed_at < final_arrived_at
+        ).where(
+            VehicleSchedule.final_arrived_at > init_departed_at
+        )
+
     @staticmethod
     def _apply_conditions(
         query, is_active: bool | None, now: datetime
