@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
+from enum import IntEnum
 from typing import Sequence
 
 from backend.domain.entity.ids import BlockEdgeId, BlockId, ScheduleId, VehicleId
@@ -13,6 +14,11 @@ from backend.domain.errors import (
     PastTimeNotAllowed,
     VehicleScheduleExpired,
 )
+
+
+class ScheduleConflict(IntEnum):
+    LOW_BATTERY_CONFLICT = 1
+    INSUFFICIENT_BATTERY_CONFLICT = 2
 
 
 @dataclass
@@ -52,6 +58,7 @@ class VehicleSchedule:
     init_departed_at: datetime
     final_arrived_at: datetime
     legs: list[Leg] = field(default_factory=list)
+    conflicts: list[ScheduleConflict] = field(default_factory=list)
     created_at: datetime | None = None
     updated_at: datetime | None = None
 

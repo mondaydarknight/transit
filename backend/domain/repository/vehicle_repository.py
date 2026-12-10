@@ -1,6 +1,11 @@
 from abc import ABC, abstractmethod
 
+from backend.domain.entity.vehicle import Vehicle
+
 
 class VehicleRepository(ABC):
+    @abstractmethod
+    async def get_by_id(self, vehicle_id: int) -> Vehicle | None: ...
+
     @abstractmethod
     async def exists_by_id(self, vehicle_id: int) -> bool: ...
