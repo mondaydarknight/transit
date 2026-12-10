@@ -26,6 +26,16 @@ class PastTimeNotAllowed(DomainError):
     message = "The specified time is in the past"
 
 
+class InsufficientBattery(DomainError):
+    code = "INSUFFICIENT_BATTERY"
+    message = "The vehicle is below the required battery level when leaving the yard"
+
+
+class BatteryExhausted(DomainError):
+    code = "BATTERY_EXHAUSTED"
+    message = "The vehicle does not have enough battery to complete the schedule"
+
+
 class VehicleScheduleExpired(DomainError):
     code = "VEHICLE_SCHEDULE_EXPIRED"
     message = "The vehicle schedule is expired"
