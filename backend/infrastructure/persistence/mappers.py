@@ -19,6 +19,7 @@ from backend.domain.entity.topology import (
     InterlockingGroup,
     Location,
     LocationType,
+    Yard,
 )
 from backend.infrastructure.persistence.models.schemas.block import Block as PiccoloBlock
 from backend.infrastructure.persistence.models.schemas.block_edge import BlockEdge as PiccoloBlockEdge
@@ -30,10 +31,17 @@ from backend.infrastructure.persistence.models.schemas.vehicle_schedule_leg impo
 
 
 def to_location(row: PiccoloLocation) -> Location:
+    location_type = LocationType(row.type)
+    if location_type is LocationType.YARD:
+        return Yard(
+            id=LocationId(row.id),
+            code=row.code,
+            type=location_type,
+        )
     return Location(
         id=LocationId(row.id),
         code=row.code,
-        type=LocationType(row.type),
+        type=location_type,
     )
 
 
@@ -49,6 +57,7 @@ def to_block(row: PiccoloBlock, edge_rows: list[PiccoloBlockEdge]) -> Block:
     return Block(
         id=BlockId(row.id),
         traversal_time=row.traversal_time,
+        battery_cost=row.battery_cost,
         edges=[to_block_edge(edge) for edge in edge_rows],
     )
 
