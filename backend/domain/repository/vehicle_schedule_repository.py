@@ -15,6 +15,9 @@ class VehicleScheduleRepository(ABC):
     async def save(self, schedule: VehicleSchedule) -> None: ...
 
     @abstractmethod
+    async def delete(self, vehicle_schedule_id: int) -> None: ...
+
+    @abstractmethod
     async def exists_by_overlapping_schedule(
         self,
         vehicle_id: int,
