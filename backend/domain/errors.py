@@ -15,6 +15,7 @@ class BlockInterlocking(DomainError):
     code = "BLOCK_INTERLOCKING"
     message = "The block is occupied by interlocking group"
 
+
 class LocationDiscontinuity(DomainError):
     code = "LOCATION_DISCONTINUITY"
     message = "Consecutive schedule legs must connect at the same location"
@@ -25,3 +26,6 @@ class PastTimeNotAllowed(DomainError):
     message = "The specified time is in the past"
 
 
+class VehicleScheduleExpired(DomainError):
+    code = "VEHICLE_SCHEDULE_EXPIRED"
+    message = "The vehicle schedule is expired"

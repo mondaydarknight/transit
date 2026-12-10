@@ -11,6 +11,7 @@ from backend.domain.errors import (
     BlockOccupancy,
     LocationDiscontinuity,
     PastTimeNotAllowed,
+    VehicleScheduleExpired,
 )
 
 
@@ -64,8 +65,57 @@ class VehicleSchedule:
         occupied_schedules: Sequence["VehicleSchedule"] = (),
         interlocking_groups: Sequence["InterlockingGroup"] = (),
     ) -> "VehicleSchedule":
+        cls._validate(
+            init_departed_at=init_departed_at,
+            legs=legs,
+            block_edges=block_edges,
+            occupied_schedules=occupied_schedules,
+            interlocking_groups=interlocking_groups,
+        )
+
+        return cls(
+            id=None,
+            vehicle_id=vehicle_id,
+            init_departed_at=init_departed_at,
+            final_arrived_at=legs[-1].arrived_at,
+            legs=list(legs),
+        )
+
+    def reschedule(
+        self,
+        vehicle_id: VehicleId,
+        init_departed_at: datetime,
+        legs: Sequence[Leg],
+        block_edges: Sequence[BlockEdge],
+        occupied_schedules: Sequence["VehicleSchedule"] = (),
+        interlocking_groups: Sequence["InterlockingGroup"] = (),
+    ) -> None:
         now = datetime.now(timezone.utc).replace(tzinfo=None)
-        if init_departed_at < now:
+        if self.final_arrived_at <= now:
+            raise VehicleScheduleExpired()
+
+        self._validate(
+            init_departed_at=init_departed_at,
+            legs=legs,
+            block_edges=block_edges,
+            occupied_schedules=occupied_schedules,
+            interlocking_groups=interlocking_groups,
+        )
+        self.vehicle_id = vehicle_id
+        self.init_departed_at = init_departed_at
+        self.final_arrived_at = legs[-1].arrived_at
+        self.legs = list(legs)
+
+    @staticmethod
+    def _validate(
+        init_departed_at: datetime,
+        legs: Sequence[Leg],
+        block_edges: Sequence[BlockEdge],
+        occupied_schedules: Sequence["VehicleSchedule"],
+        interlocking_groups: Sequence["InterlockingGroup"],
+    ) -> None:
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        if init_departed_at <= now:
             raise PastTimeNotAllowed()
 
         for first_edge, second_edge in zip(block_edges, block_edges[1:]):
@@ -92,11 +142,3 @@ class VehicleSchedule:
                         raise BlockOccupancy()
                     if (leg.block_id, occupied_leg.block_id) in interlocking_pairs:
                         raise BlockInterlocking()
-
-        return cls(
-            id=None,
-            vehicle_id=vehicle_id,
-            init_departed_at=init_departed_at,
-            final_arrived_at=legs[-1].arrived_at,
-            legs=list(legs),
-        )

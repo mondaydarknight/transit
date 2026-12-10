@@ -20,6 +20,7 @@ class VehicleScheduleRepository(ABC):
         vehicle_id: int,
         init_departed_at: datetime,
         final_arrived_at: datetime,
+        exclude_vehicle_schedule_id: int | None = None,
     ) -> bool: ...
 
     @abstractmethod
@@ -28,6 +29,7 @@ class VehicleScheduleRepository(ABC):
         block_ids: list[int],
         init_departed_at: datetime,
         final_arrived_at: datetime,
+        exclude_vehicle_schedule_id: int | None = None,
     ) -> list[VehicleSchedule]: ...
 
     @abstractmethod
