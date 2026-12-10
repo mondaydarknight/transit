@@ -14,6 +14,7 @@ from backend.application.errors import (
     VehicleTimeOverlap,
 )
 from backend.domain.errors import (
+    BatteryExhausted,
     BlockInterlocking,
     BlockOccupancy,
     DomainError,
@@ -31,6 +32,7 @@ APP_STATUS: dict[type[Exception], HTTPStatus] = {
     LocationDiscontinuity: HTTPStatus.UNPROCESSABLE_ENTITY,
     BlockOccupancy: HTTPStatus.UNPROCESSABLE_ENTITY,
     BlockInterlocking: HTTPStatus.UNPROCESSABLE_ENTITY,
+    BatteryExhausted: HTTPStatus.UNPROCESSABLE_ENTITY,
     PastTimeNotAllowed: HTTPStatus.UNPROCESSABLE_ENTITY,
     VehicleScheduleExpired: HTTPStatus.UNPROCESSABLE_ENTITY,
     VehicleTimeOverlap: HTTPStatus.UNPROCESSABLE_ENTITY,

@@ -6,6 +6,7 @@ from backend.domain.entity.vehicle_schedule import (
     VehicleId,
 )
 from backend.domain.repository.block_repository import BlockRepository
+from backend.domain.repository.location_repository import LocationRepository
 from backend.domain.repository.interlocking_group_repository import (
     InterlockingGroupRepository,
 )
@@ -36,16 +37,19 @@ class Service:
         vehicle_repository: VehicleRepository,
         block_repository: BlockRepository,
         interlocking_group_repository: InterlockingGroupRepository,
+        location_repository: LocationRepository,
     ):
         self.vehicle_schedule_repository = vehicle_schedule_repository
         self.vehicle_repository = vehicle_repository
         self.block_repository = block_repository
         self.interlocking_group_repository = interlocking_group_repository
+        self.location_repository = location_repository
 
     async def create_vehicle_schedule(
         self, command: CreateVehicleScheduleCommand
     ) -> VehicleSchedule:
-        if not await self.vehicle_repository.exists_by_id(command.vehicle_id):
+        vehicle = await self.vehicle_repository.get_by_id(command.vehicle_id)
+        if vehicle is None:
             raise InvalidVehicleID()
 
         block_edge_ids = [leg.block_edge_id for leg in command.legs]
@@ -59,6 +63,12 @@ class Service:
             raise InvalidBlockEdgeIDs()
 
         ordered_block_edges = [edge_lookup[edge_id] for edge_id in block_edge_ids]
+        location_ids = list({
+            int(location_id)
+            for _, edge in ordered_block_edges
+            for location_id in (edge.origin_location_id, edge.destination_location_id)
+        })
+        locations = await self.location_repository.list(location_ids)
         domain_legs: list[DomainLeg] = []
         current_time = command.init_departed_at
         for request_leg, (block, edge) in zip(command.legs, ordered_block_edges):
@@ -97,6 +107,9 @@ class Service:
             block_edges=[edge for _, edge in ordered_block_edges],
             occupied_schedules=occupied_schedules,
             interlocking_groups=interlocking_groups,
+            blocks=[block for block, _ in ordered_block_edges],
+            locations=locations,
+            vehicle=vehicle,
         )
 
         await self.vehicle_schedule_repository.save(domain_schedule)
@@ -113,7 +126,8 @@ class Service:
         if vehicle_schedule is None:
             raise VehicleScheduleNotFound()
 
-        if not await self.vehicle_repository.exists_by_id(command.vehicle_id):
+        vehicle = await self.vehicle_repository.get_by_id(command.vehicle_id)
+        if vehicle is None:
             raise InvalidVehicleID()
 
         block_edge_ids = [leg.block_edge_id for leg in command.legs]
@@ -127,6 +141,12 @@ class Service:
             raise InvalidBlockEdgeIDs()
 
         ordered_block_edges = [edge_lookup[edge_id] for edge_id in block_edge_ids]
+        location_ids = list({
+            int(location_id)
+            for _, edge in ordered_block_edges
+            for location_id in (edge.origin_location_id, edge.destination_location_id)
+        })
+        locations = await self.location_repository.list(location_ids)
         domain_legs: list[DomainLeg] = []
         current_time = command.init_departed_at
         for request_leg, (block, edge) in zip(command.legs, ordered_block_edges):
@@ -167,6 +187,9 @@ class Service:
             block_edges=[edge for _, edge in ordered_block_edges],
             occupied_schedules=occupied_schedules,
             interlocking_groups=interlocking_groups,
+            blocks=[block for block, _ in ordered_block_edges],
+            locations=locations,
+            vehicle=vehicle,
         )
         await self.vehicle_schedule_repository.save(vehicle_schedule)
         return to_schedule(vehicle_schedule)
