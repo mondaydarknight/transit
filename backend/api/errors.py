@@ -6,12 +6,32 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
-from backend.application.errors import AppError, NotFoundError, VehicleScheduleNotFound
+from backend.application.errors import (
+    AppError,
+    InvalidBlockEdgeIDs,
+    InvalidVehicleID,
+    VehicleScheduleNotFound,
+    VehicleTimeOverlap,
+)
+from backend.domain.errors import (
+    BlockInterlocking,
+    BlockOccupancy,
+    DomainError,
+    LocationDiscontinuity,
+    PastTimeNotAllowed,
+)
 
 logger = logging.getLogger(__name__)
 
-APP_STATUS: dict[type[AppError], HTTPStatus] = {
+APP_STATUS: dict[type[Exception], HTTPStatus] = {
     VehicleScheduleNotFound: HTTPStatus.NOT_FOUND,
+    InvalidVehicleID: HTTPStatus.BAD_REQUEST,
+    InvalidBlockEdgeIDs: HTTPStatus.BAD_REQUEST,
+    VehicleTimeOverlap: HTTPStatus.UNPROCESSABLE_ENTITY,
+    LocationDiscontinuity: HTTPStatus.UNPROCESSABLE_ENTITY,
+    BlockOccupancy: HTTPStatus.UNPROCESSABLE_ENTITY,
+    BlockInterlocking: HTTPStatus.UNPROCESSABLE_ENTITY,
+    PastTimeNotAllowed: HTTPStatus.UNPROCESSABLE_ENTITY,
 }
 
 INVALID_INPUT = ErrorResponse(code="INVALID_INPUT", message="Invalid request input")
@@ -22,6 +42,15 @@ def register_exception_handlers(app: FastAPI) -> None:
     async def handle_app_error(request: Request, exc: AppError) -> JSONResponse:
         status_code = APP_STATUS.get(type(exc), HTTPStatus.INTERNAL_SERVER_ERROR)
         logger.error("application error", exc_info=exc)
+        return JSONResponse(
+            status_code=status_code,
+            content={"code": exc.code, "message": exc.message},
+        )
+
+    @app.exception_handler(DomainError)
+    async def handle_domain_error(request: Request, exc: DomainError) -> JSONResponse:
+        status_code = APP_STATUS.get(type(exc), HTTPStatus.UNPROCESSABLE_ENTITY)
+        logger.info("domain rule rejected request: %s", exc.code)
         return JSONResponse(
             status_code=status_code,
             content={"code": exc.code, "message": exc.message},

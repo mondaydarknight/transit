@@ -42,6 +42,21 @@ class Leg(BaseModel):
     departed_at: int | None = None
 
 
+class LegInput(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    block_edge_id: int = Field(ge=1)
+    exit_dwell_time: int = Field(ge=0)
+
+
+class CreateVehicleScheduleRequest(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    vehicle_id: int = Field(ge=1)
+    init_departed_at: int = Field(ge=0, le=253402300799)
+    legs: list[LegInput] = Field(min_length=1, max_length=20)
+
+
 class VehicleSchedule(BaseModel):
     id: int
     vehicle_id: int

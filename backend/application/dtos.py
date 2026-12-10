@@ -21,6 +21,19 @@ class VehicleSchedule:
     legs: list[Leg] = field(default_factory=list)
 
 
+@dataclass(frozen=True)
+class LegCommand:
+    block_edge_id: int
+    exit_dwell_time: timedelta
+
+
+@dataclass(frozen=True)
+class CreateVehicleScheduleCommand:
+    vehicle_id: int
+    init_departed_at: datetime
+    legs: list[LegCommand]
+
+
 class SortOrder(str, Enum):
     ASC = "asc"
     DESC = "desc"

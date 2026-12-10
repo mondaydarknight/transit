@@ -6,9 +6,11 @@ from backend.api.deps import get_vehicle_schedule_service
 from backend.api.routers.mappers import (
     to_list_vehicle_schedules_query,
     to_list_vehicle_schedules_response,
+    to_create_vehicle_schedule_command,
     to_vehicle_schedule,
 )
 from backend.api.routers.schemas import (
+    CreateVehicleScheduleRequest,
     ErrorResponse,
     ListVehicleSchedulesRequest,
     ListVehicleSchedulesResponse as ListVehicleSchedulesResponseSchema,
@@ -17,6 +19,24 @@ from backend.api.routers.schemas import (
 from backend.application.service import Service
 
 router = APIRouter()
+
+@router.post(
+    "/admin/vehicle-schedules",
+    response_model=VehicleScheduleSchema,
+    status_code=201,
+    responses={
+        400: {"model": ErrorResponse, "description": "Invalid request input"},
+        422: {"model": ErrorResponse, "description": "Schedule conflict"},
+        500: {"model": ErrorResponse, "description": "Internal server error"},
+    },
+)
+async def create_vehicle_schedule(
+    request: CreateVehicleScheduleRequest,
+    service: Annotated[Service, Depends(get_vehicle_schedule_service)],
+) -> VehicleScheduleSchema:
+    command = to_create_vehicle_schedule_command(request)
+    schedule = await service.create_vehicle_schedule(command)
+    return to_vehicle_schedule(schedule)
 
 
 @router.get(

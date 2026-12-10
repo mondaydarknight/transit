@@ -16,3 +16,18 @@ class NotFoundError(AppError):
 class VehicleScheduleNotFound(NotFoundError):
     code = "VEHICLE_SCHEDULE_NOT_FOUND"
     message = "The vehicle schedule does not exist"
+
+
+class InvalidVehicleID(AppError):
+    code = "INVALID_INPUT"
+    message = "Invalid vehicle identifier"
+
+
+class InvalidBlockEdgeIDs(AppError):
+    code = "INVALID_INPUT"
+    message = "Invalid block edge identifiers"
+
+
+class VehicleTimeOverlap(AppError):
+    code = "VEHICLE_TIME_OVERLAP"
+    message = "The assigned vehicle has a conflicting schedule time window"

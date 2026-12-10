@@ -19,6 +19,27 @@ from backend.api.routers.schemas import (
 )
 
 
+def to_create_vehicle_schedule_command(
+    request: CreateVehicleScheduleRequestSchema,
+) -> CreateVehicleScheduleCommand:
+    return CreateVehicleScheduleCommand(
+        vehicle_id=request.vehicle_id,
+        init_departed_at=datetime.fromtimestamp(
+            request.init_departed_at, tz=timezone.utc
+        ).replace(tzinfo=None),
+        legs=[to_create_vehicle_schedule_leg_command(leg) for leg in request.legs],
+    )
+
+
+def to_create_vehicle_schedule_leg_command(
+    leg: LegInputSchema,
+) -> LegCommand:
+    return LegCommand(
+        block_edge_id=leg.block_edge_id,
+        exit_dwell_time=timedelta(seconds=leg.exit_dwell_time),
+    )
+
+
 def to_list_vehicle_schedules_query(
     request: ListVehicleSchedulesRequestSchema,
 ) -> ListVehicleSchedulesQuery:
