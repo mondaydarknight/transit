@@ -42,6 +42,11 @@ class VehicleScheduleModel:
         schedule.created_at = updated[0]["created_at"]
         schedule.updated_at = updated[0]["updated_at"]
 
+    async def delete_by_id(self, vehicle_schedule_id: int) -> None:
+        await VehicleSchedule.delete().where(
+            VehicleSchedule.id == vehicle_schedule_id
+        )
+
     async def exists_by_overlapping_schedule(
         self,
         vehicle_id: int,

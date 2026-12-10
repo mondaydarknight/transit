@@ -66,6 +66,11 @@ class PiccoloVehicleScheduleRepository(VehicleScheduleRepository):
             domain_leg.created_at = leg_row.created_at
             domain_leg.updated_at = leg_row.updated_at
 
+    async def delete(self, vehicle_schedule_id: int) -> None:
+        async with PiccoloVehicleSchedule._meta.db.transaction():
+            await self.leg_dao.delete_by_schedule_id(vehicle_schedule_id)
+            await self.vehicle_schedule_dao.delete_by_id(vehicle_schedule_id)
+
     async def exists_by_overlapping_schedule(
         self,
         vehicle_id: int,
