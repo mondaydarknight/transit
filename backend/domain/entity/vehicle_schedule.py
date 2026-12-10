@@ -1,9 +1,17 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+from typing import Sequence
 
 from backend.domain.entity.ids import BlockEdgeId, BlockId, ScheduleId, VehicleId
+from backend.domain.entity.topology import Block, BlockEdge, InterlockingGroup
+from backend.domain.errors import (
+    BlockInterlocking,
+    BlockOccupancy,
+    LocationDiscontinuity,
+    PastTimeNotAllowed,
+)
 
 
 @dataclass
@@ -17,6 +25,24 @@ class Leg:
     created_at: datetime | None = None
     updated_at: datetime | None = None
 
+    @classmethod
+    def create(
+        cls,
+        block: Block,
+        edge: BlockEdge,
+        started_at: datetime,
+        exit_dwell_time: timedelta,
+    ) -> "Leg":
+        departed_at = started_at + exit_dwell_time
+        arrived_at = departed_at + block.traversal_time
+        return cls(
+            block_id=block.id,
+            block_edge_id=edge.id,
+            arrived_at=arrived_at,
+            departed_at=departed_at,
+            exit_dwell_time=exit_dwell_time,
+        )
+
 
 @dataclass
 class VehicleSchedule:
@@ -27,3 +53,50 @@ class VehicleSchedule:
     legs: list[Leg] = field(default_factory=list)
     created_at: datetime | None = None
     updated_at: datetime | None = None
+
+    @classmethod
+    def create(
+        cls,
+        vehicle_id: VehicleId,
+        init_departed_at: datetime,
+        legs: Sequence[Leg],
+        block_edges: Sequence[BlockEdge],
+        occupied_schedules: Sequence["VehicleSchedule"] = (),
+        interlocking_groups: Sequence["InterlockingGroup"] = (),
+    ) -> "VehicleSchedule":
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        if init_departed_at < now:
+            raise PastTimeNotAllowed()
+
+        for first_edge, second_edge in zip(block_edges, block_edges[1:]):
+            if first_edge.destination_location_id != second_edge.origin_location_id:
+                raise LocationDiscontinuity()
+
+        interlocking_pairs = {
+            (block_id, other_block_id)
+            for group in interlocking_groups
+            for block_id in group.block_ids
+            for other_block_id in group.block_ids
+            if block_id != other_block_id
+        }
+        for occupied_schedule in occupied_schedules:
+            for occupied_leg in occupied_schedule.legs:
+                for leg in legs:
+                    is_overlapping = (
+                        occupied_leg.departed_at < leg.arrived_at
+                        and leg.departed_at < occupied_leg.arrived_at
+                    )
+                    if not is_overlapping:
+                        continue
+                    if occupied_leg.block_id == leg.block_id:
+                        raise BlockOccupancy()
+                    if (leg.block_id, occupied_leg.block_id) in interlocking_pairs:
+                        raise BlockInterlocking()
+
+        return cls(
+            id=None,
+            vehicle_id=vehicle_id,
+            init_departed_at=init_departed_at,
+            final_arrived_at=legs[-1].arrived_at,
+            legs=list(legs),
+        )

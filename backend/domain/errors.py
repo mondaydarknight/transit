@@ -1,0 +1,27 @@
+class DomainError(Exception):
+    code = "DOMAIN_ERROR"
+    message = "A domain rule was violated"
+
+    def __init__(self):
+        super().__init__(self.message)
+
+
+class BlockOccupancy(DomainError):
+    code = "BLOCK_OCCUPANCY"
+    message = "The block is occupied by another scheduled vehicle"
+
+
+class BlockInterlocking(DomainError):
+    code = "BLOCK_INTERLOCKING"
+    message = "The block is occupied by interlocking group"
+
+class LocationDiscontinuity(DomainError):
+    code = "LOCATION_DISCONTINUITY"
+    message = "Consecutive schedule legs must connect at the same location"
+
+
+class PastTimeNotAllowed(DomainError):
+    code = "PAST_TIME_NOT_ALLOWED"
+    message = "The specified time is in the past"
+
+
