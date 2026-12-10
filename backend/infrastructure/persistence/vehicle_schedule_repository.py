@@ -45,7 +45,13 @@ class PiccoloVehicleScheduleRepository(VehicleScheduleRepository):
     async def save(self, schedule: VehicleSchedule) -> None:
         schedule_row = to_vehicle_schedule_row(schedule)
         async with PiccoloVehicleSchedule._meta.db.transaction():
-            await self.vehicle_schedule_dao.insert(schedule_row)
+            if schedule.id is None:
+                await self.vehicle_schedule_dao.insert(schedule_row)
+            else:
+                await self.vehicle_schedule_dao.update(
+                    int(schedule.id), schedule_row
+                )
+                await self.leg_dao.delete_by_schedule_id(int(schedule.id))
             if schedule_row.id is None:
                 raise RuntimeError("Inserted vehicle schedule did not receive an id")
             leg_rows = to_vehicle_schedule_leg_rows(schedule, schedule_row.id)
@@ -65,9 +71,13 @@ class PiccoloVehicleScheduleRepository(VehicleScheduleRepository):
         vehicle_id: int,
         init_departed_at: datetime,
         final_arrived_at: datetime,
+        exclude_vehicle_schedule_id: int | None = None,
     ) -> bool:
         return await self.vehicle_schedule_dao.exists_by_overlapping_schedule(
-            vehicle_id, init_departed_at, final_arrived_at
+            vehicle_id,
+            init_departed_at,
+            final_arrived_at,
+            exclude_vehicle_schedule_id,
         )
 
     async def list(
@@ -75,9 +85,13 @@ class PiccoloVehicleScheduleRepository(VehicleScheduleRepository):
         block_ids: list[int],
         init_departed_at: datetime,
         final_arrived_at: datetime,
+        exclude_vehicle_schedule_id: int | None = None,
     ) -> list[VehicleSchedule]:
         matching_legs = await self.leg_dao.list_overlapping(
-            block_ids, init_departed_at, final_arrived_at
+            block_ids,
+            init_departed_at,
+            final_arrived_at,
+            exclude_vehicle_schedule_id,
         )
         schedule_ids = {leg.vehicle_schedule_id for leg in matching_legs}
         piccolo_schedules = await self.vehicle_schedule_dao.list_by_ids(

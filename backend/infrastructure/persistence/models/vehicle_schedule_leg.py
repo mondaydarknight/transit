@@ -16,6 +16,11 @@ class VehicleScheduleLegModel:
         leg.created_at = inserted[0]["created_at"]
         leg.updated_at = inserted[0]["updated_at"]
 
+    async def delete_by_schedule_id(self, vehicle_schedule_id: int) -> None:
+        await VehicleScheduleLeg.delete().where(
+            VehicleScheduleLeg.vehicle_schedule_id == vehicle_schedule_id
+        )
+
     async def list_by_schedule_ids(
         self, vehicle_schedule_ids: list[int]
     ) -> list[VehicleScheduleLeg]:
@@ -30,14 +35,22 @@ class VehicleScheduleLegModel:
         block_ids: list[int],
         init_departed_at: datetime,
         final_arrived_at: datetime,
+        exclude_vehicle_schedule_id: int | None = None,
     ) -> list[VehicleScheduleLeg]:
         if not block_ids:
             return []
-        return await VehicleScheduleLeg.objects().where(
+        query = VehicleScheduleLeg.objects().where(
             VehicleScheduleLeg.block_id.is_in(block_ids)
         ).where(
             VehicleScheduleLeg.departed_at < final_arrived_at
         ).where(
             VehicleScheduleLeg.arrived_at > init_departed_at
-        ).order_by(VehicleScheduleLeg.vehicle_schedule_id, VehicleScheduleLeg.id)
+        )
+        if exclude_vehicle_schedule_id is not None:
+            query = query.where(
+                VehicleScheduleLeg.vehicle_schedule_id != exclude_vehicle_schedule_id
+            )
+        return await query.order_by(
+            VehicleScheduleLeg.vehicle_schedule_id, VehicleScheduleLeg.id
+        )
 
