@@ -34,6 +34,13 @@ class CreateVehicleScheduleCommand:
     legs: list[LegCommand]
 
 
+@dataclass(frozen=True)
+class UpdateVehicleScheduleCommand:
+    vehicle_id: int
+    init_departed_at: datetime
+    legs: list[LegCommand]
+
+
 class SortOrder(str, Enum):
     ASC = "asc"
     DESC = "desc"

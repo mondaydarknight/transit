@@ -57,6 +57,14 @@ class CreateVehicleScheduleRequest(BaseModel):
     legs: list[LegInput] = Field(min_length=1, max_length=20)
 
 
+class UpdateVehicleScheduleRequest(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    vehicle_id: int = Field(ge=1)
+    init_departed_at: int = Field(ge=0, le=253402300799)
+    legs: list[LegInput] = Field(min_length=1, max_length=20)
+
+
 class VehicleSchedule(BaseModel):
     id: int
     vehicle_id: int

@@ -1,5 +1,4 @@
 from datetime import datetime, timedelta, timezone
-from fastapi.exceptions import RequestValidationError
 
 from backend.application.dtos import (
     ListVehicleSchedulesQuery,
@@ -7,6 +6,7 @@ from backend.application.dtos import (
     VehicleSchedule as ApplicationVehicleSchedule,
     CreateVehicleScheduleCommand,
     LegCommand,
+    UpdateVehicleScheduleCommand,
 )
 from backend.api.routers.schemas import (
     CreateVehicleScheduleRequest as CreateVehicleScheduleRequestSchema,
@@ -15,6 +15,7 @@ from backend.api.routers.schemas import (
     ListVehicleSchedulesRequest as ListVehicleSchedulesRequestSchema,
     ListVehicleSchedulesResponse as ListVehicleSchedulesResponseSchema,
     Paging as PagingSchema,
+    UpdateVehicleScheduleRequest as UpdateVehicleScheduleRequestSchema,
     VehicleSchedule as VehicleScheduleSchema,
 )
 
@@ -37,6 +38,18 @@ def to_create_vehicle_schedule_leg_command(
     return LegCommand(
         block_edge_id=leg.block_edge_id,
         exit_dwell_time=timedelta(seconds=leg.exit_dwell_time),
+    )
+
+
+def to_update_vehicle_schedule_command(
+    request: UpdateVehicleScheduleRequestSchema,
+) -> UpdateVehicleScheduleCommand:
+    return UpdateVehicleScheduleCommand(
+        vehicle_id=request.vehicle_id,
+        init_departed_at=datetime.fromtimestamp(
+            request.init_departed_at, tz=timezone.utc
+        ).replace(tzinfo=None),
+        legs=[to_create_vehicle_schedule_leg_command(leg) for leg in request.legs],
     )
 
 

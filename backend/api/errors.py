@@ -19,6 +19,7 @@ from backend.domain.errors import (
     DomainError,
     LocationDiscontinuity,
     PastTimeNotAllowed,
+    VehicleScheduleExpired,
 )
 
 logger = logging.getLogger(__name__)
@@ -27,11 +28,12 @@ APP_STATUS: dict[type[Exception], HTTPStatus] = {
     VehicleScheduleNotFound: HTTPStatus.NOT_FOUND,
     InvalidVehicleID: HTTPStatus.BAD_REQUEST,
     InvalidBlockEdgeIDs: HTTPStatus.BAD_REQUEST,
-    VehicleTimeOverlap: HTTPStatus.UNPROCESSABLE_ENTITY,
     LocationDiscontinuity: HTTPStatus.UNPROCESSABLE_ENTITY,
     BlockOccupancy: HTTPStatus.UNPROCESSABLE_ENTITY,
     BlockInterlocking: HTTPStatus.UNPROCESSABLE_ENTITY,
     PastTimeNotAllowed: HTTPStatus.UNPROCESSABLE_ENTITY,
+    VehicleScheduleExpired: HTTPStatus.UNPROCESSABLE_ENTITY,
+    VehicleTimeOverlap: HTTPStatus.UNPROCESSABLE_ENTITY,
 }
 
 INVALID_INPUT = ErrorResponse(code="INVALID_INPUT", message="Invalid request input")

@@ -20,6 +20,7 @@ from backend.application.dtos import (
     CreateVehicleScheduleCommand,
     ListVehicleSchedulesQuery,
     Paging,
+    UpdateVehicleScheduleCommand,
     VehicleSchedule,
 )
 from backend.application.mappers import (
@@ -100,6 +101,75 @@ class Service:
 
         await self.vehicle_schedule_repository.save(domain_schedule)
         return to_schedule(domain_schedule)
+
+    async def update_vehicle_schedule(
+        self,
+        vehicle_schedule_id: int,
+        command: UpdateVehicleScheduleCommand,
+    ) -> VehicleSchedule:
+        vehicle_schedule = await self.vehicle_schedule_repository.get_by_id(
+            vehicle_schedule_id
+        )
+        if vehicle_schedule is None:
+            raise VehicleScheduleNotFound()
+
+        if not await self.vehicle_repository.exists_by_id(command.vehicle_id):
+            raise InvalidVehicleID()
+
+        block_edge_ids = [leg.block_edge_id for leg in command.legs]
+        blocks = await self.block_repository.list(block_edge_ids)
+        edge_lookup = {
+            int(edge.id): (block, edge)
+            for block in blocks
+            for edge in block.edges
+        }
+        if any(block_edge_id not in edge_lookup for block_edge_id in block_edge_ids):
+            raise InvalidBlockEdgeIDs()
+
+        ordered_block_edges = [edge_lookup[edge_id] for edge_id in block_edge_ids]
+        domain_legs: list[DomainLeg] = []
+        current_time = command.init_departed_at
+        for request_leg, (block, edge) in zip(command.legs, ordered_block_edges):
+            schedule_leg = DomainLeg.create(
+                block=block,
+                edge=edge,
+                started_at=current_time,
+                exit_dwell_time=request_leg.exit_dwell_time,
+            )
+            domain_legs.append(schedule_leg)
+            current_time = schedule_leg.arrived_at
+
+        final_arrived_at = domain_legs[-1].arrived_at
+        if await self.vehicle_schedule_repository.exists_by_overlapping_schedule(
+            command.vehicle_id,
+            command.init_departed_at,
+            final_arrived_at,
+            exclude_vehicle_schedule_id=vehicle_schedule_id,
+        ):
+            raise VehicleTimeOverlap()
+
+        block_ids = {int(block.id) for block, _ in ordered_block_edges}
+        interlocking_groups = await self.interlocking_group_repository.list(block_ids)
+        occupied_block_ids = set(block_ids)
+        for group in interlocking_groups:
+            occupied_block_ids.update(int(block_id) for block_id in group.block_ids)
+        occupied_schedules = await self.vehicle_schedule_repository.list(
+            list(occupied_block_ids),
+            command.init_departed_at,
+            final_arrived_at,
+            exclude_vehicle_schedule_id=vehicle_schedule_id,
+        )
+
+        vehicle_schedule.reschedule(
+            vehicle_id=VehicleId(command.vehicle_id),
+            init_departed_at=command.init_departed_at,
+            legs=domain_legs,
+            block_edges=[edge for _, edge in ordered_block_edges],
+            occupied_schedules=occupied_schedules,
+            interlocking_groups=interlocking_groups,
+        )
+        await self.vehicle_schedule_repository.save(vehicle_schedule)
+        return to_schedule(vehicle_schedule)
 
     async def get(self, vehicle_schedule_id: int) -> VehicleSchedule:
         schedule = await self.vehicle_schedule_repository.get_by_id(

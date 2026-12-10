@@ -7,6 +7,7 @@ from backend.api.routers.mappers import (
     to_list_vehicle_schedules_query,
     to_list_vehicle_schedules_response,
     to_create_vehicle_schedule_command,
+    to_update_vehicle_schedule_command,
     to_vehicle_schedule,
 )
 from backend.api.routers.schemas import (
@@ -14,6 +15,7 @@ from backend.api.routers.schemas import (
     ErrorResponse,
     ListVehicleSchedulesRequest,
     ListVehicleSchedulesResponse as ListVehicleSchedulesResponseSchema,
+    UpdateVehicleScheduleRequest,
     VehicleSchedule as VehicleScheduleSchema,
 )
 from backend.application.service import Service
@@ -36,6 +38,26 @@ async def create_vehicle_schedule(
 ) -> VehicleScheduleSchema:
     command = to_create_vehicle_schedule_command(request)
     schedule = await service.create_vehicle_schedule(command)
+    return to_vehicle_schedule(schedule)
+
+
+@router.put(
+    "/admin/vehicle-schedules/{vehicle_schedule_id}",
+    response_model=VehicleScheduleSchema,
+    responses={
+        400: {"model": ErrorResponse, "description": "Invalid request input"},
+        404: {"model": ErrorResponse, "description": "Vehicle schedule not found"},
+        422: {"model": ErrorResponse, "description": "Schedule conflict or expired"},
+        500: {"model": ErrorResponse, "description": "Internal server error"},
+    },
+)
+async def update_vehicle_schedule(
+    vehicle_schedule_id: int,
+    request: UpdateVehicleScheduleRequest,
+    service: Annotated[Service, Depends(get_vehicle_schedule_service)],
+) -> VehicleScheduleSchema:
+    command = to_update_vehicle_schedule_command(request)
+    schedule = await service.update_vehicle_schedule(vehicle_schedule_id, command)
     return to_vehicle_schedule(schedule)
 
 
