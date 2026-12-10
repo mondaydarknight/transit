@@ -28,6 +28,7 @@ class VehicleScheduleModel:
                 VehicleSchedule.vehicle_id: schedule.vehicle_id,
                 VehicleSchedule.init_departed_at: schedule.init_departed_at,
                 VehicleSchedule.final_arrived_at: schedule.final_arrived_at,
+                VehicleSchedule.conflicts: schedule.conflicts,
             }
         ).where(
             VehicleSchedule.id == vehicle_schedule_id

@@ -9,7 +9,10 @@ from backend.domain.entity.ids import (
 from backend.domain.entity.vehicle_schedule import (
     VehicleSchedule,
     Leg,
+    ScheduleConflict,
 )
+from backend.domain.entity.ids import VehicleId
+from backend.domain.entity.vehicle import Vehicle
 from backend.domain.entity.topology import (
     Block,
     BlockEdge,
@@ -21,6 +24,7 @@ from backend.infrastructure.persistence.models.schemas.block import Block as Pic
 from backend.infrastructure.persistence.models.schemas.block_edge import BlockEdge as PiccoloBlockEdge
 from backend.infrastructure.persistence.models.schemas.interlocking_group import InterlockingGroup as PiccoloInterlockingGroup
 from backend.infrastructure.persistence.models.schemas.location import Location as PiccoloLocation
+from backend.infrastructure.persistence.models.schemas.vehicle import Vehicle as PiccoloVehicle
 from backend.infrastructure.persistence.models.schemas.vehicle_schedule import VehicleSchedule as PiccoloSchedule
 from backend.infrastructure.persistence.models.schemas.vehicle_schedule_leg import VehicleScheduleLeg
 
@@ -77,6 +81,7 @@ def to_schedule(row: PiccoloSchedule) -> VehicleSchedule:
         vehicle_id=VehicleId(row.vehicle_id),
         init_departed_at=row.init_departed_at,
         final_arrived_at=row.final_arrived_at,
+        conflicts=[ScheduleConflict(conflict) for conflict in (row.conflicts or [])],
         legs=[to_schedule_leg(leg) for leg in row._legs],
         created_at=row.created_at,
         updated_at=row.updated_at,
@@ -92,6 +97,15 @@ def to_vehicle_schedule_row(schedule: VehicleSchedule) -> PiccoloSchedule:
         vehicle_id=int(schedule.vehicle_id),
         init_departed_at=schedule.init_departed_at,
         final_arrived_at=schedule.final_arrived_at,
+        conflicts=[int(conflict) for conflict in schedule.conflicts],
+    )
+
+
+def to_vehicle(row: PiccoloVehicle) -> Vehicle:
+    return Vehicle(
+        id=VehicleId(row.id),
+        code=row.code,
+        battery_level=row.battery_level,
     )
 
 
