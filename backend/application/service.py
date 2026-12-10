@@ -179,6 +179,14 @@ class Service:
             raise VehicleScheduleNotFound()
         return to_schedule(schedule)
 
+    async def delete_vehicle_schedule(self, vehicle_schedule_id: int) -> None:
+        schedule = await self.vehicle_schedule_repository.get_by_id(
+            vehicle_schedule_id
+        )
+        if schedule is None:
+            raise VehicleScheduleNotFound()
+        await self.vehicle_schedule_repository.delete(vehicle_schedule_id)
+
     async def list(
         self, query: ListVehicleSchedulesQuery
     ) -> tuple[list[VehicleSchedule], Paging]:

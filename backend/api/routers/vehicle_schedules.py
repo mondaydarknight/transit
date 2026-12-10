@@ -77,6 +77,22 @@ async def get_vehicle_schedule(
     return to_vehicle_schedule(schedule)
 
 
+@router.delete(
+    "/admin/vehicle-schedules/{vehicle_schedule_id}",
+    responses={
+        200: {"description": "Vehicle schedule deleted"},
+        404: {"model": ErrorResponse, "description": "Vehicle schedule not found"},
+        500: {"model": ErrorResponse, "description": "Internal server error"},
+    },
+)
+async def delete_vehicle_schedule(
+    vehicle_schedule_id: int,
+    service: Annotated[Service, Depends(get_vehicle_schedule_service)],
+) -> dict:
+    await service.delete_vehicle_schedule(vehicle_schedule_id)
+    return {}
+
+
 @router.get(
     "/admin/vehicle-schedules",
     response_model=ListVehicleSchedulesResponseSchema,
