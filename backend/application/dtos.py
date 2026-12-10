@@ -2,6 +2,8 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from enum import Enum
 
+from backend.domain.entity.vehicle_schedule import ScheduleConflict
+
 
 @dataclass(frozen=True)
 class Leg:
@@ -18,6 +20,7 @@ class VehicleSchedule:
     vehicle_id: int
     init_departed_at: datetime
     final_arrived_at: datetime
+    conflicts: list[ScheduleConflict] = field(default_factory=list)
     legs: list[Leg] = field(default_factory=list)
 
 

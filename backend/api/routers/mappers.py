@@ -17,6 +17,7 @@ from backend.api.routers.schemas import (
     Paging as PagingSchema,
     UpdateVehicleScheduleRequest as UpdateVehicleScheduleRequestSchema,
     VehicleSchedule as VehicleScheduleSchema,
+    ScheduleConflict as ScheduleConflictSchema,
 )
 
 
@@ -76,6 +77,7 @@ def to_vehicle_schedule(dto: ApplicationVehicleSchedule) -> VehicleScheduleSchem
         vehicle_id=dto.vehicle_id,
         init_departed_at=unix_seconds(dto.init_departed_at),
         final_arrived_at=unix_seconds(dto.final_arrived_at),
+        conflicts=[ScheduleConflictSchema(conflict.name) for conflict in dto.conflicts],
         legs=[
             LegSchema(
                 block_id=leg.block_id,

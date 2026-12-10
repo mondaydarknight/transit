@@ -1,3 +1,5 @@
+from enum import Enum
+
 from pydantic import BaseModel, Field, PrivateAttr, model_validator
 
 from backend.application.dtos import Sort, SortOrder
@@ -65,11 +67,17 @@ class UpdateVehicleScheduleRequest(BaseModel):
     legs: list[LegInput] = Field(min_length=1, max_length=20)
 
 
+class ScheduleConflict(str, Enum):
+    LOW_BATTERY_CONFLICT = "LOW_BATTERY_CONFLICT"
+    INSUFFICIENT_BATTERY_CONFLICT = "INSUFFICIENT_BATTERY_CONFLICT"
+
+
 class VehicleSchedule(BaseModel):
     id: int
     vehicle_id: int
     init_departed_at: int
     final_arrived_at: int
+    conflicts: list[ScheduleConflict]
     legs: list[Leg]
 
 

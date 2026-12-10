@@ -19,6 +19,7 @@ def to_schedule(schedule: DomainVehicleSchedule) -> VehicleSchedule:
         vehicle_id=schedule.vehicle_id,
         init_departed_at=schedule.init_departed_at,
         final_arrived_at=schedule.final_arrived_at,
+        conflicts=list(schedule.conflicts),
         legs=[to_schedule_leg(leg) for leg in schedule.legs],
     )
 
