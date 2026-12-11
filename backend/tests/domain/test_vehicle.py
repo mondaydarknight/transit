@@ -21,6 +21,7 @@ class VehicleTests(unittest.TestCase):
             BlockId(1),
             traversal_time=timedelta(seconds=30),
             battery_cost=3,
+            code="B1",
         )
 
         vehicle.run_block(block)
@@ -33,6 +34,7 @@ class VehicleTests(unittest.TestCase):
             BlockId(1),
             traversal_time=timedelta(seconds=30),
             battery_cost=3,
+            code="B1",
         )
 
         with self.assertRaises(BatteryExhausted):

@@ -225,6 +225,7 @@ def make_block(block_id):
         id=block_id,
         traversal_time=timedelta(seconds=60),
         battery_cost=1,
+        code=f"B{int(block_id)}",
     )
 
 
