@@ -42,6 +42,7 @@ export interface AdminLocation {
 export interface AdminBlock {
   id: number;
   code: string;
+  traversal_time: number;
   edges: {
     id: number;
     origin_location_id: number;
@@ -63,4 +64,8 @@ export interface ScheduleInput {
 export interface ApiError {
   code?: string;
   message?: string;
+}
+
+export interface BlockPatchInput {
+  traversal_time: number;
 }

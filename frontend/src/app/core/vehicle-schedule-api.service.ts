@@ -6,6 +6,7 @@ import {
   AdminBlock,
   AdminLocation,
   AdminVehicle,
+  BlockPatchInput,
   SchedulePage,
   VehicleSchedule,
 } from './models';
@@ -35,6 +36,10 @@ export class VehicleScheduleApiService {
 
   blocks(): Observable<AdminBlock[]> {
     return this.http.get<AdminBlock[]>('/api/admin/blocks');
+  }
+
+  patchBlock(id: number, input: BlockPatchInput): Observable<AdminBlock> {
+    return this.http.patch<AdminBlock>(`/api/admin/blocks/${id}`, input);
   }
 
   create(input: ScheduleInput): Observable<VehicleSchedule> {

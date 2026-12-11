@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
 
 @Component({
   selector: 'transit-root',
@@ -13,14 +14,17 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
           <span><strong>Transit</strong><small>OPERATIONS</small></span>
         </a>
         <div class="nav-label">WORKSPACE</div>
-        <a class="nav-link active" routerLink="/admin/vehicle-schedules" routerLinkActive="selected">
+        <a class="nav-link" routerLink="/admin/vehicle-schedules" routerLinkActive="selected">
           <span class="nav-icon">▤</span> Vehicle schedules
+        </a>
+        <a class="nav-link" routerLink="/admin/blocks" routerLinkActive="selected">
+          <span class="nav-icon">▦</span> Blocks
         </a>
         <div class="sidebar-footer"><span class="status-dot"></span> Control center online</div>
       </aside>
       <main class="main-area">
         <header class="topbar">
-          <div class="breadcrumb">Administration <span>/</span> Vehicle schedules</div>
+          <div class="breadcrumb">Administration <span>/</span> {{ currentSection() }}</div>
           <div class="user-chip"><span class="avatar">A</span><span>Administrator</span></div>
         </header>
         <router-outlet />
@@ -28,4 +32,18 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
     </div>
   `,
 })
-export class AppComponent {}
+export class AppComponent implements OnInit {
+  private readonly router = inject(Router);
+  readonly currentSection = signal('Vehicle schedules');
+
+  ngOnInit(): void {
+    this.setSection(this.router.url);
+    this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe((event) => {
+      this.setSection((event as NavigationEnd).urlAfterRedirects);
+    });
+  }
+
+  private setSection(url: string): void {
+    this.currentSection.set(url.startsWith('/admin/blocks') ? 'Blocks' : 'Vehicle schedules');
+  }
+}
