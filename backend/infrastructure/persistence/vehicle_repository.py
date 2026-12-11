@@ -14,3 +14,7 @@ class PiccoloVehicleRepository(VehicleRepository):
 
     async def exists_by_id(self, vehicle_id: int) -> bool:
         return await self.vehicle_dao.exists_by_id(vehicle_id)
+
+    async def list_by_codes(self, codes: list[str]) -> list[Vehicle]:
+        rows = await self.vehicle_dao.list_by_codes(codes)
+        return [to_vehicle(row) for row in rows]

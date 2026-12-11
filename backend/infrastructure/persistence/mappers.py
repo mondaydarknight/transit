@@ -56,6 +56,7 @@ def to_block_edge(row: PiccoloBlockEdge) -> BlockEdge:
 def to_block(row: PiccoloBlock, edge_rows: list[PiccoloBlockEdge]) -> Block:
     return Block(
         id=BlockId(row.id),
+        code=row.code,
         traversal_time=row.traversal_time,
         battery_cost=row.battery_cost,
         edges=[to_block_edge(edge) for edge in edge_rows],

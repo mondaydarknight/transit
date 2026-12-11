@@ -3,6 +3,9 @@ from backend.infrastructure.persistence.models.schemas.block_edge import BlockEd
 
 
 class BlockModel:
+    async def list_all(self) -> list[Block]:
+        return await Block.objects()
+
     async def list(self, block_edge_ids: list[int]) -> list[Block]:
         if not block_edge_ids:
             return []
