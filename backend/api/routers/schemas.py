@@ -91,3 +91,25 @@ class Paging(BaseModel):
 class ListVehicleSchedulesResponse(BaseModel):
     vehicle_schedules: list[VehicleSchedule]
     paging: Paging
+
+
+class Vehicle(BaseModel):
+    id: int
+    code: str
+
+
+class Location(BaseModel):
+    id: int
+    code: str
+
+
+class BlockEdge(BaseModel):
+    id: int
+    origin_location_id: int
+    destination_location_id: int
+
+
+class Block(BaseModel):
+    id: int
+    code: str
+    edges: list[BlockEdge]

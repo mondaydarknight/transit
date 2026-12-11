@@ -4,7 +4,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from backend.domain.entity.topology import LocationType
+from backend.domain.entity.topology import Block, Location, LocationType
+from backend.domain.entity.vehicle import Vehicle
 from backend.domain.repository.vehicle_schedule_repository import VehicleScheduleRepository
 from backend.domain.entity.vehicle_schedule import (
     Leg as DomainLeg,
@@ -24,17 +25,23 @@ from backend.application.errors import (
     VehicleScheduleNotFound,
 )
 from backend.application.dtos import (
+    Block as BlockDTO,
     CreateVehicleScheduleCommand,
     LegCommand,
     ListVehicleSchedulesQuery,
+    Location as LocationDTO,
     Paging,
     UpdateVehicleScheduleCommand,
+    Vehicle as VehicleDTO,
     VehicleSchedule,
 )
 from backend.application.mappers import (
     assemble_paging,
+    to_blocks,
+    to_locations,
     to_schedule,
     to_schedules,
+    to_vehicles,
 )
 
 logger = logging.getLogger(__name__)
@@ -203,6 +210,15 @@ class Service:
             schedules.append(schedule)
 
         return schedules
+
+    async def list_vehicles(self) -> list[VehicleDTO]:
+        return to_vehicles(await self.vehicle_repository.list_all())
+
+    async def list_locations(self) -> list[LocationDTO]:
+        return to_locations(await self.location_repository.list_all())
+
+    async def list_blocks(self) -> list[BlockDTO]:
+        return to_blocks(await self.block_repository.list_all())
 
     async def update_vehicle_schedule(
         self,

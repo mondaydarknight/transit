@@ -1,6 +1,56 @@
-from backend.application.dtos import Leg, Paging, VehicleSchedule
+from backend.application.dtos import (
+    Block,
+    BlockEdge,
+    Leg,
+    Location,
+    Paging,
+    Vehicle,
+    VehicleSchedule,
+)
+from backend.domain.entity.topology import (
+    Block as DomainBlock,
+    BlockEdge as DomainBlockEdge,
+    Location as DomainLocation,
+)
+from backend.domain.entity.vehicle import Vehicle as DomainVehicle
 from backend.domain.entity.vehicle_schedule import Leg as DomainLeg
 from backend.domain.entity.vehicle_schedule import VehicleSchedule as DomainVehicleSchedule
+
+
+def to_vehicle(vehicle: DomainVehicle) -> Vehicle:
+    return Vehicle(id=int(vehicle.id), code=vehicle.code)
+
+
+def to_location(location: DomainLocation) -> Location:
+    return Location(id=int(location.id), code=location.code)
+
+
+def to_block_edge(edge: DomainBlockEdge) -> BlockEdge:
+    return BlockEdge(
+        id=int(edge.id),
+        origin_location_id=int(edge.origin_location_id),
+        destination_location_id=int(edge.destination_location_id),
+    )
+
+
+def to_block_edges(edges: list[DomainBlockEdge]) -> list[BlockEdge]:
+    return [to_block_edge(edge) for edge in edges]
+
+
+def to_block(block: DomainBlock) -> Block:
+    return Block(id=int(block.id), code=block.code, edges=to_block_edges(block.edges))
+
+
+def to_vehicles(vehicles: list[DomainVehicle]) -> list[Vehicle]:
+    return [to_vehicle(vehicle) for vehicle in vehicles]
+
+
+def to_locations(locations: list[DomainLocation]) -> list[Location]:
+    return [to_location(location) for location in locations]
+
+
+def to_blocks(blocks: list[DomainBlock]) -> list[Block]:
+    return [to_block(block) for block in blocks]
 
 
 def to_schedule_leg(leg: DomainLeg) -> Leg:

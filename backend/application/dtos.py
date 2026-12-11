@@ -71,3 +71,29 @@ class Paging:
     total_pages: int
 
 
+@dataclass(frozen=True)
+class Vehicle:
+    id: int
+    code: str
+
+
+@dataclass(frozen=True)
+class Location:
+    id: int
+    code: str
+
+
+@dataclass(frozen=True)
+class BlockEdge:
+    id: int
+    origin_location_id: int
+    destination_location_id: int
+
+
+@dataclass(frozen=True)
+class Block:
+    id: int
+    code: str
+    edges: list[BlockEdge] = field(default_factory=list)
+
+

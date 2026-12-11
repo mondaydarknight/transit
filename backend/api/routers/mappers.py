@@ -7,6 +7,10 @@ from backend.application.dtos import (
     CreateVehicleScheduleCommand,
     LegCommand,
     UpdateVehicleScheduleCommand,
+    Vehicle as ApplicationVehicle,
+    Location as ApplicationLocation,
+    Block as ApplicationBlock,
+    BlockEdge as ApplicationBlockEdge,
 )
 from backend.api.routers.schemas import (
     CreateVehicleScheduleRequest as CreateVehicleScheduleRequestSchema,
@@ -18,7 +22,51 @@ from backend.api.routers.schemas import (
     UpdateVehicleScheduleRequest as UpdateVehicleScheduleRequestSchema,
     VehicleSchedule as VehicleScheduleSchema,
     ScheduleConflict as ScheduleConflictSchema,
+    Vehicle as VehicleSchema,
+    Location as LocationSchema,
+    Block as BlockSchema,
+    BlockEdge as BlockEdgeSchema,
 )
+
+
+def to_vehicle(vehicle: ApplicationVehicle) -> VehicleSchema:
+    return VehicleSchema(id=int(vehicle.id), code=vehicle.code)
+
+
+def to_location(location: ApplicationLocation) -> LocationSchema:
+    return LocationSchema(id=int(location.id), code=location.code)
+
+
+def to_block_edge(edge: ApplicationBlockEdge) -> BlockEdgeSchema:
+    return BlockEdgeSchema(
+        id=int(edge.id),
+        origin_location_id=int(edge.origin_location_id),
+        destination_location_id=int(edge.destination_location_id),
+    )
+
+
+def to_block_edges(edges: list[ApplicationBlockEdge]) -> list[BlockEdgeSchema]:
+    return [to_block_edge(edge) for edge in edges]
+
+
+def to_block(block: ApplicationBlock) -> BlockSchema:
+    return BlockSchema(
+        id=int(block.id),
+        code=block.code,
+        edges=to_block_edges(block.edges),
+    )
+
+
+def to_vehicles(vehicles: list[ApplicationVehicle]) -> list[VehicleSchema]:
+    return [to_vehicle(vehicle) for vehicle in vehicles]
+
+
+def to_locations(locations: list[ApplicationLocation]) -> list[LocationSchema]:
+    return [to_location(location) for location in locations]
+
+
+def to_blocks(blocks: list[ApplicationBlock]) -> list[BlockSchema]:
+    return [to_block(block) for block in blocks]
 
 
 def to_create_vehicle_schedule_command(
