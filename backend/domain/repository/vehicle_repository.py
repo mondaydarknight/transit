@@ -12,3 +12,6 @@ class VehicleRepository(ABC):
 
     @abstractmethod
     async def list_by_codes(self, codes: list[str]) -> list[Vehicle]: ...
+
+    @abstractmethod
+    async def list_all(self) -> list[Vehicle]: ...
