@@ -11,6 +11,19 @@ services:
       postgres:
         condition: service_healthy
 
+  schedule-generator:
+    profiles: ["jobs"]
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: ["python", "-m", "backend.jobs.auto_generate_schedule"]
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/postgres
+      TZ: Asia/Taipei
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   postgres:
     image: postgres:16-alpine
     environment:
