@@ -28,6 +28,11 @@ class InvalidBlockEdgeIDs(AppError):
     message = "Invalid block edge identifiers"
 
 
+class BlockNotFound(NotFoundError):
+    code = "BLOCK_NOT_FOUND"
+    message = "The block does not exist"
+
+
 class VehicleTimeOverlap(AppError):
     code = "VEHICLE_TIME_OVERLAP"
     message = "The assigned vehicle has a conflicting schedule time window"

@@ -4,8 +4,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from backend.domain.entity.topology import Block, Location, LocationType
-from backend.domain.entity.vehicle import Vehicle
+from backend.domain.entity.topology import LocationType
 from backend.domain.repository.vehicle_schedule_repository import VehicleScheduleRepository
 from backend.domain.entity.vehicle_schedule import (
     Leg as DomainLeg,
@@ -19,6 +18,7 @@ from backend.domain.repository.interlocking_group_repository import (
 )
 from backend.domain.repository.vehicle_repository import VehicleRepository
 from backend.application.errors import (
+    BlockNotFound,
     InvalidBlockEdgeIDs,
     InvalidVehicleID,
     VehicleTimeOverlap,
@@ -31,12 +31,14 @@ from backend.application.dtos import (
     ListVehicleSchedulesQuery,
     Location as LocationDTO,
     Paging,
+    PatchBlockCommand,
     UpdateVehicleScheduleCommand,
     Vehicle as VehicleDTO,
     VehicleSchedule,
 )
 from backend.application.mappers import (
     assemble_paging,
+    to_block,
     to_blocks,
     to_locations,
     to_schedule,
@@ -219,6 +221,15 @@ class Service:
 
     async def list_blocks(self) -> list[BlockDTO]:
         return to_blocks(await self.block_repository.list_all())
+
+    async def patch_block(self, block_id: int, command: PatchBlockCommand) -> BlockDTO:
+        block = await self.block_repository.get_by_id(block_id)
+        if block is None:
+            raise BlockNotFound()
+
+        block.configure_traversal(command.traversal_time)
+        await self.block_repository.save(block)
+        return to_block(block)
 
     async def update_vehicle_schedule(
         self,

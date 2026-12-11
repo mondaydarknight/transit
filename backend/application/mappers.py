@@ -38,7 +38,12 @@ def to_block_edges(edges: list[DomainBlockEdge]) -> list[BlockEdge]:
 
 
 def to_block(block: DomainBlock) -> Block:
-    return Block(id=int(block.id), code=block.code, edges=to_block_edges(block.edges))
+    return Block(
+        id=int(block.id),
+        code=block.code,
+        traversal_time=block.traversal_time,
+        edges=to_block_edges(block.edges),
+    )
 
 
 def to_vehicles(vehicles: list[DomainVehicle]) -> list[Vehicle]:

@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 from backend.application.errors import (
     AppError,
+    BlockNotFound,
     InvalidBlockEdgeIDs,
     InvalidVehicleID,
     VehicleScheduleNotFound,
@@ -26,6 +27,7 @@ from backend.domain.errors import (
 logger = logging.getLogger(__name__)
 
 APP_STATUS: dict[type[Exception], HTTPStatus] = {
+    BlockNotFound: HTTPStatus.NOT_FOUND,
     VehicleScheduleNotFound: HTTPStatus.NOT_FOUND,
     InvalidVehicleID: HTTPStatus.BAD_REQUEST,
     InvalidBlockEdgeIDs: HTTPStatus.BAD_REQUEST,

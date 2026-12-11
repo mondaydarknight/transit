@@ -12,6 +12,8 @@ from backend.api.routers.mappers import (
     to_vehicles,
     to_locations,
     to_blocks,
+    to_patch_block_command,
+    to_block,
 )
 from backend.api.routers.schemas import (
     CreateVehicleScheduleRequest,
@@ -23,6 +25,7 @@ from backend.api.routers.schemas import (
     Vehicle as VehicleSchema,
     Location as LocationSchema,
     Block as BlockSchema,
+    PatchBlockRequest,
 )
 from backend.application.service import Service
 
@@ -51,6 +54,25 @@ async def list_blocks(
 ) -> list[BlockSchema]:
     blocks = await service.list_blocks()
     return to_blocks(blocks)
+
+
+@router.patch(
+    "/admin/blocks/{block_id}",
+    response_model=BlockSchema,
+    responses={
+        400: {"model": ErrorResponse, "description": "Invalid traversal time"},
+        404: {"model": ErrorResponse, "description": "Block not found"},
+        500: {"model": ErrorResponse, "description": "Internal server error"},
+    },
+)
+async def patch_block(
+    block_id: int,
+    request: PatchBlockRequest,
+    service: Annotated[Service, Depends(get_vehicle_schedule_service)],
+) -> BlockSchema:
+    command = to_patch_block_command(request)
+    block = await service.patch_block(block_id, command)
+    return to_block(block)
 
 
 @router.post(

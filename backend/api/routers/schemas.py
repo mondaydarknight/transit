@@ -112,4 +112,11 @@ class BlockEdge(BaseModel):
 class Block(BaseModel):
     id: int
     code: str
+    traversal_time: int
     edges: list[BlockEdge]
+
+
+class PatchBlockRequest(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    traversal_time: int = Field(gt=0)

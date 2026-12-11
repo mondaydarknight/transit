@@ -11,6 +11,7 @@ from backend.application.dtos import (
     Location as ApplicationLocation,
     Block as ApplicationBlock,
     BlockEdge as ApplicationBlockEdge,
+    PatchBlockCommand,
 )
 from backend.api.routers.schemas import (
     CreateVehicleScheduleRequest as CreateVehicleScheduleRequestSchema,
@@ -26,6 +27,7 @@ from backend.api.routers.schemas import (
     Location as LocationSchema,
     Block as BlockSchema,
     BlockEdge as BlockEdgeSchema,
+    PatchBlockRequest as PatchBlockRequestSchema,
 )
 
 
@@ -53,6 +55,7 @@ def to_block(block: ApplicationBlock) -> BlockSchema:
     return BlockSchema(
         id=int(block.id),
         code=block.code,
+        traversal_time=int(block.traversal_time.total_seconds()),
         edges=to_block_edges(block.edges),
     )
 
@@ -67,6 +70,10 @@ def to_locations(locations: list[ApplicationLocation]) -> list[LocationSchema]:
 
 def to_blocks(blocks: list[ApplicationBlock]) -> list[BlockSchema]:
     return [to_block(block) for block in blocks]
+
+
+def to_patch_block_command(request: PatchBlockRequestSchema) -> PatchBlockCommand:
+    return PatchBlockCommand(traversal_time=timedelta(seconds=request.traversal_time))
 
 
 def to_create_vehicle_schedule_command(

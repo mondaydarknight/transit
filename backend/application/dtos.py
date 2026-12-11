@@ -94,6 +94,12 @@ class BlockEdge:
 class Block:
     id: int
     code: str
+    traversal_time: timedelta
     edges: list[BlockEdge] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class PatchBlockCommand:
+    traversal_time: timedelta
 
 
