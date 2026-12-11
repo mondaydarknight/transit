@@ -1,28 +1,25 @@
+from datetime import timedelta
+
 from backend.infrastructure.persistence.models.schemas.block import Block
-from backend.infrastructure.persistence.models.schemas.block_edge import BlockEdge
 
 
 class BlockModel:
+    async def get_by_id(self, block_id: int) -> Block | None:
+        return await Block.objects().where(Block.id == block_id).first()
+
     async def list_all(self) -> list[Block]:
         return await Block.objects()
 
-    async def list(self, block_edge_ids: list[int]) -> list[Block]:
-        if not block_edge_ids:
-            return []
-
-        requested_edges = await BlockEdge.objects().where(
-            BlockEdge.id.is_in(block_edge_ids)
-        )
-        block_ids = list({edge.block_id for edge in requested_edges})
+    async def list_by_ids(self, block_ids: list[int]) -> list[Block]:
         if not block_ids:
             return []
+        return await Block.objects().where(Block.id.is_in(block_ids))
 
-        blocks = await Block.objects().where(Block.id.is_in(block_ids))
-        edges = await BlockEdge.objects().where(BlockEdge.block_id.is_in(block_ids))
-        edges_by_block: dict[int, list[BlockEdge]] = {}
-        for edge in edges:
-            edges_by_block.setdefault(edge.block_id, []).append(edge)
-
-        for block in blocks:
-            block._edges = edges_by_block.get(block.id, [])
-        return blocks
+    async def update_traversal_time(
+        self, block_id: int, traversal_time: timedelta
+    ) -> None:
+        updated = await Block.update(
+            {Block.traversal_time: traversal_time}
+        ).where(Block.id == block_id).returning(Block.id)
+        if not updated:
+            raise RuntimeError("Block disappeared before traversal time update")
