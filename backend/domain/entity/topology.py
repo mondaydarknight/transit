@@ -43,13 +43,16 @@ class BlockEdge:
     destination_location_id: LocationId
 
 
-@dataclass(frozen=True)
+@dataclass
 class Block:
     id: BlockId
     traversal_time: timedelta
     battery_cost: int
     code: str
     edges: list[BlockEdge] = field(default_factory=list)
+
+    def configure_traversal(self, traversal_time: timedelta) -> None:
+        self.traversal_time = traversal_time
 
 
 @dataclass(frozen=True)
