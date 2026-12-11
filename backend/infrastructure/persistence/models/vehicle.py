@@ -2,6 +2,9 @@ from backend.infrastructure.persistence.models.schemas.vehicle import Vehicle
 
 
 class VehicleModel:
+    async def list_all(self) -> list[Vehicle]:
+        return await Vehicle.objects()
+
     async def list_by_codes(self, codes: list[str]) -> list[Vehicle]:
         if not codes:
             return []

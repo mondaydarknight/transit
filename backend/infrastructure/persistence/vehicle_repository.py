@@ -18,3 +18,7 @@ class PiccoloVehicleRepository(VehicleRepository):
     async def list_by_codes(self, codes: list[str]) -> list[Vehicle]:
         rows = await self.vehicle_dao.list_by_codes(codes)
         return [to_vehicle(row) for row in rows]
+
+    async def list_all(self) -> list[Vehicle]:
+        rows = await self.vehicle_dao.list_all()
+        return [to_vehicle(row) for row in rows]
