@@ -1,5 +1,11 @@
-from backend.domain.repository.vehicle_schedule_repository import VehicleScheduleRepository
+import csv
+import logging
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from zoneinfo import ZoneInfo
 
+from backend.domain.entity.topology import LocationType
+from backend.domain.repository.vehicle_schedule_repository import VehicleScheduleRepository
 from backend.domain.entity.vehicle_schedule import (
     Leg as DomainLeg,
     VehicleSchedule as DomainVehicleSchedule,
@@ -19,6 +25,7 @@ from backend.application.errors import (
 )
 from backend.application.dtos import (
     CreateVehicleScheduleCommand,
+    LegCommand,
     ListVehicleSchedulesQuery,
     Paging,
     UpdateVehicleScheduleCommand,
@@ -29,6 +36,11 @@ from backend.application.mappers import (
     to_schedule,
     to_schedules,
 )
+
+logger = logging.getLogger(__name__)
+LOCAL_TIMEZONE = ZoneInfo("Asia/Taipei")
+DWELL_TIME = timedelta(seconds=60)
+
 
 class Service:
     def __init__(
@@ -114,6 +126,83 @@ class Service:
 
         await self.vehicle_schedule_repository.save(domain_schedule)
         return to_schedule(domain_schedule)
+
+    async def auto_generate_schedules(
+        self, file_path: str | Path
+    ) -> list[VehicleSchedule]:
+        with Path(file_path).open(newline="", encoding="utf-8-sig") as csv_file:
+            rows = list(csv.DictReader(csv_file))
+
+        vehicle_codes = list(dict.fromkeys(row["vehicle_code"] for row in rows))
+        vehicles = await self.vehicle_repository.list_by_codes(vehicle_codes)
+        locations = await self.location_repository.list_all()
+        blocks = await self.block_repository.list_all()
+        vehicle_by_code = {vehicle.code: vehicle for vehicle in vehicles}
+        location_by_code = {location.code: location for location in locations}
+        block_by_code = {block.code: block for block in blocks}
+        today = datetime.now(LOCAL_TIMEZONE).date()
+        schedules: list[VehicleSchedule] = []
+
+        for row in rows:
+            path = [part.strip() for part in row["path"].split(">")]
+            legs: list[LegCommand] = []
+            for index in range(0, len(path) - 2, 2):
+                origin_code, block_code, destination_code = path[index : index + 3]
+                origin = location_by_code[origin_code]
+                destination = location_by_code[destination_code]
+                block = block_by_code[block_code]
+                edge = next(
+                    edge
+                    for edge in block.edges
+                    if edge.origin_location_id == origin.id
+                    and edge.destination_location_id == destination.id
+                )
+                dwell_time = (
+                    DWELL_TIME
+                    if index > 0 and origin.type is LocationType.PLATFORM
+                    else timedelta(0)
+                )
+                legs.append(
+                    LegCommand(
+                        block_edge_id=int(edge.id),
+                        exit_dwell_time=dwell_time,
+                    )
+                )
+
+            vehicle = vehicle_by_code[row["vehicle_code"]]
+            departure = datetime.strptime(row["departure"], "%H:%M").time()
+            init_departed_at = datetime.combine(
+                today, departure, tzinfo=LOCAL_TIMEZONE
+            ).astimezone(timezone.utc).replace(tzinfo=None)
+            try:
+                schedule = await self.create_vehicle_schedule(
+                    CreateVehicleScheduleCommand(
+                        vehicle_id=int(vehicle.id),
+                        init_departed_at=init_departed_at,
+                        legs=legs,
+                    )
+                )
+            except Exception as exc:
+                raise RuntimeError(
+                    f"Failed to create schedule for {row['vehicle_code']} "
+                    f"departing at {row['departure']}"
+                ) from exc
+            if schedule.conflicts:
+                conflict_codes = ", ".join(
+                    conflict.name for conflict in schedule.conflicts
+                )
+                raise RuntimeError(
+                    f"Schedule {schedule.id} has conflicts: {conflict_codes}"
+                )
+            logger.info(
+                "Created schedule %s for %s at %s",
+                schedule.id,
+                row["vehicle_code"],
+                row["departure"],
+            )
+            schedules.append(schedule)
+
+        return schedules
 
     async def update_vehicle_schedule(
         self,
