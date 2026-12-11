@@ -48,6 +48,7 @@ class Block:
     id: BlockId
     traversal_time: timedelta
     battery_cost: int
+    code: str
     edges: list[BlockEdge] = field(default_factory=list)
 
 
