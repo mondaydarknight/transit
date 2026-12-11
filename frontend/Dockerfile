@@ -1,0 +1,11 @@
+FROM node:24-alpine AS build
+WORKDIR /app
+COPY frontend/package.json ./package.json
+RUN npm install --no-audit --no-fund
+COPY frontend/ ./
+RUN npm run build
+
+FROM nginx:alpine
+COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/dist/transit-admin/browser /usr/share/nginx/html
+EXPOSE 80
